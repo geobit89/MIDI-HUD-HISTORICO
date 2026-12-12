@@ -13,7 +13,7 @@ import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext
 import {resolveLiveSelection} from "../core/live-selection-v34.mjs?v=20261128-library2";
 import {installCloudSync} from "../core/sync-ui.mjs?v=20261128-editor13g";
 import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual,paintModuleIcon} from "../core/module-visuals.mjs?v=20261128-icons13d";
-import {parseLeadSheetText,formatLeadSheetText,normalizeLeadSheetInput} from "./lead-sheet-text.mjs?v=20261128-editor8e";
+import {parseLeadSheetText,formatLeadSheetText,normalizeLeadSheetInput} from "./lead-sheet-text.mjs?v=20261212-invisible1";
 import {findRecoverable,mergeRecoveredRepertoire} from "./recovery-v1.mjs?v=20261127-drive7";
 import {resolveLeadSheet,createLeadSheetVariant,selectPlaylistLeadSheet,addSongToPlaylist,syncDefaultLeadSheet} from "../core/lead-sheet-variants.mjs";
 import {migrateCatalog,recordCatalogChanges,versionLabel,searchCatalog,versionUsage,duplicateCatalogRepertoire,archiveCatalogVersion,restoreCatalogHistory,setRepertoireNote,createCatalogVariant} from "../core/catalog-v1.mjs";
