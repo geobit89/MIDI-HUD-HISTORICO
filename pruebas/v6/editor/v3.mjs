@@ -16,7 +16,7 @@ import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual,paintModule
 import {parseLeadSheetText,formatLeadSheetText} from "./lead-sheet-text.mjs?v=20261128-editor8e";
 import {findRecoverable,mergeRecoveredRepertoire} from "./recovery-v1.mjs?v=20261127-drive7";
 import {resolveLeadSheet,createLeadSheetVariant,selectPlaylistLeadSheet,addSongToPlaylist,syncDefaultLeadSheet} from "../core/lead-sheet-variants.mjs";
-import {migrateCatalog,recordCatalogChanges,versionLabel,searchCatalog,versionUsage,duplicateCatalogRepertoire,archiveCatalogVersion,restoreCatalogHistory,setRepertoireNote} from "../core/catalog-v1.mjs";
+import {migrateCatalog,recordCatalogChanges,versionLabel,searchCatalog,versionUsage,duplicateCatalogRepertoire,archiveCatalogVersion,restoreCatalogHistory,setRepertoireNote,createCatalogVariant} from "../core/catalog-v1.mjs";
 import {prepareLeadSheetText} from "./lead-sheet-text.mjs";
 import {parseSongCatalog,mergeSongCatalog} from "./catalog-import.mjs?v=20261128-library2";
 import {
@@ -455,6 +455,28 @@ function removeListSong(id){
  const rep=activeRep;
  appConfirm("¿Quieres quitar esta canción de la lista?","Se conservará en el repertorio.",()=>immediate(db=>deleteSong(db,rep,id),"Canción quitada de la lista."));
 }
+function duplicateSongAs(sourceId,requestedTitle){
+ try{
+  const source=working.songs.find(item=>item.id===sourceId);
+  if(!source||!currentRep()?.songIds.includes(sourceId))throw Error("La canción ya no pertenece a esta lista.");
+  const title=(requestedTitle??(source.title+" (copia)")).trim();
+  if(!title)throw Error("Escribe un título para la copia.");
+  if(title.length>160)throw Error("El título es demasiado largo.");
+  const sourceSheet=source.leadSheets?.find(sheet=>sheet.id===source.defaultLeadSheetId)||resolveLeadSheet(source,currentRep());
+  if(sourceSheet&&sourceId===activeSong&&leadSource.trim()){
+   const parsed=prepareLeadSheetText(sourceSheet.leadSheet,leadSource,source.meter);
+   if(parsed.errors.length)throw Error("Corrige los errores del lead sheet antes de duplicar la canción.");
+   sourceSheet.leadSheet=parsed.leadSheet;
+  }
+  const id=createCatalogVariant(working,sourceId,{variant:"Copia",title,sourceLibrary:working});
+  const rep=working.repertoires.find(item=>item.id===activeRep);
+  rep.songIds.splice(rep.songIds.indexOf(sourceId)+1,0,id);
+  activeSong=id;activeState=working.songs.find(item=>item.id===id)?.initialStateId??null;
+  activeModule=0;catalogMode=false;masterSheetId=null;activeTab="states";
+  refreshLeadSource();dirty();render();
+  notice("Copia independiente creada. Pulsa Guardar para confirmarla.");
+ }catch(error){notice("No se pudo crear la copia: "+error.message,true);}
+}
 function dropListSong(id,target){
  if(!id||id===target)return;
  immediate(db=>{const ids=db.repertoires.find(r=>r.id===activeRep).songIds,from=ids.indexOf(id),to=ids.indexOf(target);if(from<0||to<0)throw Error("La lista cambió.");ids.splice(from,1);ids.splice(to,0,id);},"Orden actualizado.");
@@ -468,6 +490,8 @@ function sidebar(){
   row.setAttribute("role","listitem");row.append(make("span",index+1,"song-num"),button(versionLabel(song),()=>useSong(id)));
   row.append(libraryMenu("Opciones de "+song.title,[
    ["Editar",()=>useSong(id)],["Elegir Lead Sheet",()=>{useSong(id);updateTab("sheet");}],
+   ["Duplicar canción",()=>duplicateSongAs(id,null)],
+   ["Guardar como…",()=>{const title=window.prompt("Título de la nueva canción:",song.title+" (copia)");if(title!==null)duplicateSongAs(id,title);}],
    ["Notas",()=>{useSong(id);showSongTools("notes");}],
    ["Subir",()=>immediate(db=>moveSong(db,activeRep,id,-1),"Orden actualizado."),"",index===0],
    ["Bajar",()=>immediate(db=>moveSong(db,activeRep,id,1),"Orden actualizado."),"",index===ids.length-1],
