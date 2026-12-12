@@ -462,13 +462,17 @@ function duplicateSongAs(sourceId,requestedTitle){
   const title=(requestedTitle??(source.title+" (copia)")).trim();
   if(!title)throw Error("Escribe un título para la copia.");
   if(title.length>160)throw Error("El título es demasiado largo.");
-  const sourceSheet=source.leadSheets?.find(sheet=>sheet.id===source.defaultLeadSheetId)||resolveLeadSheet(source,currentRep());
+  // Construir una fuente temporal: el texto actual puede pasar a la copia,
+  // pero nunca debe modificar la canción original antes de confirmar Guardar.
+  const sourceSnapshot=copy(working);
+  const snapshotSong=sourceSnapshot.songs.find(item=>item.id===sourceId);
+  const sourceSheet=snapshotSong?.leadSheets?.find(sheet=>sheet.id===snapshotSong.defaultLeadSheetId)||resolveLeadSheet(snapshotSong,currentRep());
   if(sourceSheet&&sourceId===activeSong&&leadSource.trim()){
-   const parsed=prepareLeadSheetText(sourceSheet.leadSheet,leadSource,source.meter);
+   const parsed=prepareLeadSheetText(sourceSheet.leadSheet,leadSource,snapshotSong.meter);
    if(parsed.errors.length)throw Error("Corrige los errores del lead sheet antes de duplicar la canción.");
    sourceSheet.leadSheet=parsed.leadSheet;
   }
-  const id=createCatalogVariant(working,sourceId,{variant:"Copia",title,sourceLibrary:working});
+  const id=createCatalogVariant(working,sourceId,{variant:"Copia",title,sourceLibrary:sourceSnapshot});
   const rep=working.repertoires.find(item=>item.id===activeRep);
   rep.songIds.splice(rep.songIds.indexOf(sourceId)+1,0,id);
   activeSong=id;activeState=working.songs.find(item=>item.id===id)?.initialStateId??null;
