@@ -479,6 +479,8 @@ function saveCatalogSongAs(sourceId,requestedTitle){
   snapshotSong.midiAddress=null;
   const id=createCatalogVariant(working,sourceId,{variant:"Copia",title,sourceLibrary:sourceSnapshot});
   const clone=working.songs.find(item=>item.id===id);
+  // El título introducido es el único nombre visible: no conservar la etiqueta «Copia».
+  clone.catalog.variant="";
   // Una copia no hereda la dirección de preset: CC0/PC quedan sin asignar.
   clone.midiAddress=null;
   // Los lead sheets también reciben identidades propias.
