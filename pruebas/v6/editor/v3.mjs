@@ -466,14 +466,24 @@ function duplicateSongAs(sourceId,requestedTitle){
   // pero nunca debe modificar la canción original antes de confirmar Guardar.
   const sourceSnapshot=copy(working);
   const snapshotSong=sourceSnapshot.songs.find(item=>item.id===sourceId);
-  const sourceSheet=snapshotSong?.leadSheets?.find(sheet=>sheet.id===snapshotSong.defaultLeadSheetId)||resolveLeadSheet(snapshotSong,currentRep());
+  const sourceSheet=resolveLeadSheet(snapshotSong,currentRep());
   if(sourceSheet&&sourceId===activeSong&&leadSource.trim()){
    const parsed=prepareLeadSheetText(sourceSheet.leadSheet,leadSource,snapshotSong.meter);
    if(parsed.errors.length)throw Error("Corrige los errores del lead sheet antes de duplicar la canción.");
    sourceSheet.leadSheet=parsed.leadSheet;
+   if(sourceSheet.id===snapshotSong.defaultLeadSheetId)snapshotSong.leadSheet=copy(parsed.leadSheet);
   }
   const id=createCatalogVariant(working,sourceId,{variant:"Copia",title,sourceLibrary:sourceSnapshot});
   const rep=working.repertoires.find(item=>item.id===activeRep);
+  const clone=working.songs.find(item=>item.id===id);
+  // Los identificadores de lead sheets también deben ser independientes:
+  // el editor mantiene borradores indexados por sheetId.
+  const sheetIds=new Map((clone.leadSheets||[]).map(sheet=>[sheet.id,"sheet-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2))]));
+  for(const sheet of clone.leadSheets||[])sheet.id=sheetIds.get(sheet.id);
+  if(clone.defaultLeadSheetId)clone.defaultLeadSheetId=sheetIds.get(clone.defaultLeadSheetId)||clone.defaultLeadSheetId;
+  if(rep.leadSheetIds?.[sourceId]){
+   rep.leadSheetIds[id]=sheetIds.get(rep.leadSheetIds[sourceId])||clone.defaultLeadSheetId;
+  }
   rep.songIds.splice(rep.songIds.indexOf(sourceId)+1,0,id);
   activeSong=id;activeState=working.songs.find(item=>item.id===id)?.initialStateId??null;
   activeModule=0;catalogMode=false;masterSheetId=null;activeTab="states";
