@@ -474,6 +474,9 @@ function saveCatalogSongAs(sourceId,requestedTitle){
    sourceSheet.leadSheet=parsed.leadSheet;
    if(sourceSheet.id===snapshotSong.defaultLeadSheetId)snapshotSong.leadSheet=copy(parsed.leadSheet);
   }
+  // Limpiar antes de createCatalogVariant: esa función valida la biblioteca
+  // inmediatamente después de insertar la copia.
+  snapshotSong.midiAddress=null;
   const id=createCatalogVariant(working,sourceId,{variant:"Copia",title,sourceLibrary:sourceSnapshot});
   const clone=working.songs.find(item=>item.id===id);
   // Una copia no hereda la dirección de preset: CC0/PC quedan sin asignar.
