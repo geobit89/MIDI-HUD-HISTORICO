@@ -8,13 +8,21 @@ import {chordParts} from "./chord-notation.mjs?v=20261128-editor8b";
  */
 const chordPattern = /^(?:[A-G](?:#|b|♯|♭)?m?|[b#♭♯]?(?:VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i|[1-7])(?:[°ø+]|(?:m|maj|sus|add|dim|aug)?\d*)?)$/;
 const uniqueInts = value => [...new Set(value || [])].filter(Number.isInteger);
+/** Limpia caracteres invisibles sin colapsar espacios de notación. */
+export function normalizeLeadSheetInput(value){
+ return String(value ?? "")
+  .replace(/\r\n?/g,"\n")
+  .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g," ")
+  .replace(/[\u00AD\u034F\u061C\u115F-\u1160\u17B4-\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFE00-\uFE0F\uFFF9-\uFFFB]/g,"");
+}
+
 
 function problem(errors,line,message,section=null,bar=null){
   errors.push({line,message,section,bar});
 }
 export function parseLeadSheetText(input,meter){
   const count=beatCount(meter);
-  const sourceText=String(input ?? "").replace(/\r\n?/g,"\n");
+  const sourceText=normalizeLeadSheetInput(input);
   const sections=[],errors=[];
   let current=null;
   sourceText.split("\n").forEach((raw,index)=>{
@@ -93,7 +101,7 @@ export function compileLeadSheetText(input,meter){
  * Edited text still goes through the existing parser and its error reporting. */
 export function prepareLeadSheetText(existing,input,meter){
  const count=beatCount(meter);
- const source=String(input??'');
+ const source=normalizeLeadSheetInput(input);
  if(source===formatLeadSheetText(existing)&&(existing?.sections||[]).every(s=>s.bars.every(b=>b.length===count))){
   const leadSheet=existing==null?null:JSON.parse(JSON.stringify(existing));
   const sections=leadSheet?.sections||[];
