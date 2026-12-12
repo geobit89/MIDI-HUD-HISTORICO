@@ -13,7 +13,7 @@ import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext
 import {resolveLiveSelection} from "../core/live-selection-v34.mjs?v=20261128-library2";
 import {installCloudSync} from "../core/sync-ui.mjs?v=20261128-editor13g";
 import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual,paintModuleIcon} from "../core/module-visuals.mjs?v=20261128-icons13d";
-import {parseLeadSheetText,formatLeadSheetText} from "./lead-sheet-text.mjs?v=20261128-editor8e";
+import {parseLeadSheetText,formatLeadSheetText,normalizeLeadSheetInput} from "./lead-sheet-text.mjs?v=20261128-editor8e";
 import {findRecoverable,mergeRecoveredRepertoire} from "./recovery-v1.mjs?v=20261127-drive7";
 import {resolveLeadSheet,createLeadSheetVariant,selectPlaylistLeadSheet,addSongToPlaylist,syncDefaultLeadSheet} from "../core/lead-sheet-variants.mjs";
 import {migrateCatalog,recordCatalogChanges,versionLabel,searchCatalog,versionUsage,duplicateCatalogRepertoire,archiveCatalogVersion,restoreCatalogHistory,setRepertoireNote,createCatalogVariant} from "../core/catalog-v1.mjs";
@@ -1499,8 +1499,23 @@ function register(){
   $("indicatorId").value="";$("indicatorLabel").value="";$("indicatorActive").checked=false;
   dirty();renderStates();
  };
+ $("leadText").addEventListener("paste",event=>{
+  const pasted=event.clipboardData?.getData("text/plain");
+  if(pasted==null)return;
+  event.preventDefault();
+  const area=$("leadText"),start=area.selectionStart,end=area.selectionEnd;
+  const clean=normalizeLeadSheetInput(pasted);
+  area.setRangeText(clean,start,end,"end");
+  area.dispatchEvent(new Event("input",{bubbles:true}));
+ });
  $("leadText").oninput=()=>{
-  leadSource=$("leadText").value;leadDrafts.set(currentSheet().id,leadSource);dirty();paintLead();
+  const area=$("leadText"),raw=area.value,clean=normalizeLeadSheetInput(raw);
+  if(clean!==raw){
+   const start=normalizeLeadSheetInput(raw.slice(0,area.selectionStart)).length;
+   const end=normalizeLeadSheetInput(raw.slice(0,area.selectionEnd)).length;
+   area.value=clean;area.setSelectionRange(start,end);
+  }
+  leadSource=clean;leadDrafts.set(currentSheet().id,leadSource);dirty();paintLead();
  };
  $("leadText").onscroll=()=>{
   $("leadGutter").style.transform="translateY(-"+$("leadText").scrollTop+"px)";
