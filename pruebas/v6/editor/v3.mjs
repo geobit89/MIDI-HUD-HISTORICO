@@ -455,41 +455,38 @@ function removeListSong(id){
  const rep=activeRep;
  appConfirm("¿Quieres quitar esta canción de la lista?","Se conservará en el repertorio.",()=>immediate(db=>deleteSong(db,rep,id),"Canción quitada de la lista."));
 }
-function duplicateSongAs(sourceId,requestedTitle){
+function saveCatalogSongAs(sourceId,requestedTitle){
  try{
   const source=working.songs.find(item=>item.id===sourceId);
-  if(!source||!currentRep()?.songIds.includes(sourceId))throw Error("La canción ya no pertenece a esta lista.");
+  if(!source)throw Error("La canción ya no existe en el Repertorio.");
   const title=(requestedTitle??(source.title+" (copia)")).trim();
-  if(!title)throw Error("Escribe un título para la copia.");
+  if(!title)throw Error("Escribe un título para la nueva canción.");
   if(title.length>160)throw Error("El título es demasiado largo.");
-  // Construir una fuente temporal: el texto actual puede pasar a la copia,
-  // pero nunca debe modificar la canción original antes de confirmar Guardar.
+  // La fuente temporal incorpora el borrador activo sin modificar el original.
   const sourceSnapshot=copy(working);
   const snapshotSong=sourceSnapshot.songs.find(item=>item.id===sourceId);
-  const sourceSheet=resolveLeadSheet(snapshotSong,currentRep());
+  const sourceSheet=sourceId===activeSong
+   ?(snapshotSong.leadSheets||[]).find(sheet=>sheet.id===masterSheetId)||resolveLeadSheet(snapshotSong)
+   :resolveLeadSheet(snapshotSong);
   if(sourceSheet&&sourceId===activeSong&&leadSource.trim()){
    const parsed=prepareLeadSheetText(sourceSheet.leadSheet,leadSource,snapshotSong.meter);
-   if(parsed.errors.length)throw Error("Corrige los errores del lead sheet antes de duplicar la canción.");
+   if(parsed.errors.length)throw Error("Corrige los errores del lead sheet antes de guardar como.");
    sourceSheet.leadSheet=parsed.leadSheet;
    if(sourceSheet.id===snapshotSong.defaultLeadSheetId)snapshotSong.leadSheet=copy(parsed.leadSheet);
   }
   const id=createCatalogVariant(working,sourceId,{variant:"Copia",title,sourceLibrary:sourceSnapshot});
-  const rep=working.repertoires.find(item=>item.id===activeRep);
   const clone=working.songs.find(item=>item.id===id);
-  // Los identificadores de lead sheets también deben ser independientes:
-  // el editor mantiene borradores indexados por sheetId.
+  // Una copia no hereda la dirección de preset: CC0/PC quedan sin asignar.
+  clone.midiAddress=null;
+  // Los lead sheets también reciben identidades propias.
   const sheetIds=new Map((clone.leadSheets||[]).map(sheet=>[sheet.id,"sheet-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2))]));
   for(const sheet of clone.leadSheets||[])sheet.id=sheetIds.get(sheet.id);
   if(clone.defaultLeadSheetId)clone.defaultLeadSheetId=sheetIds.get(clone.defaultLeadSheetId)||clone.defaultLeadSheetId;
-  if(rep.leadSheetIds?.[sourceId]){
-   rep.leadSheetIds[id]=sheetIds.get(rep.leadSheetIds[sourceId])||clone.defaultLeadSheetId;
-  }
-  rep.songIds.splice(rep.songIds.indexOf(sourceId)+1,0,id);
-  activeSong=id;activeState=working.songs.find(item=>item.id===id)?.initialStateId??null;
-  activeModule=0;catalogMode=false;masterSheetId=null;activeTab="states";
-  refreshLeadSource();dirty();render();
-  notice("Copia independiente creada. Pulsa Guardar para confirmarla.");
- }catch(error){notice("No se pudo crear la copia: "+error.message,true);}
+  activeSong=id;activeState=clone.initialStateId??null;activeModule=0;
+  catalogMode=true;masterSheetId=null;activeTab="states";
+  refreshLeadSource();dirty();render();toggleLibrary(false);
+  notice("Nueva canción creada en el Repertorio, sin dirección CC0/PC. Pulsa Guardar para confirmarla.");
+ }catch(error){notice("No se pudo guardar como: "+error.message,true);}
 }
 function dropListSong(id,target){
  if(!id||id===target)return;
@@ -504,8 +501,6 @@ function sidebar(){
   row.setAttribute("role","listitem");row.append(make("span",index+1,"song-num"),button(versionLabel(song),()=>useSong(id)));
   row.append(libraryMenu("Opciones de "+song.title,[
    ["Editar",()=>useSong(id)],["Elegir Lead Sheet",()=>{useSong(id);updateTab("sheet");}],
-   ["Duplicar canción",()=>duplicateSongAs(id,null)],
-   ["Guardar como…",()=>{const title=window.prompt("Título de la nueva canción:",song.title+" (copia)");if(title!==null)duplicateSongAs(id,title);}],
    ["Notas",()=>{useSong(id);showSongTools("notes");}],
    ["Subir",()=>immediate(db=>moveSong(db,activeRep,id,-1),"Orden actualizado."),"",index===0],
    ["Bajar",()=>immediate(db=>moveSong(db,activeRep,id,1),"Orden actualizado."),"",index===ids.length-1],
@@ -1696,7 +1691,7 @@ function renderCatalog(){
  for(const item of items){
   const row=make("div",undefined,"song-row"+(catalogMode&&item.id===activeSong?" current":""));
   row.setAttribute("role","listitem");row.append(button(item.label+(item.archived?" · Archivada":""),()=>openMasterSong(item.id)));
-  row.append(libraryMenu("Opciones de "+item.label,[["Editar",()=>openMasterSong(item.id),"",false,"pencil"],["Historial",()=>{openMasterSong(item.id);showSongTools("history");},"",false,"history"],[item.archived?"Restaurar":"Archivar",()=>{if(window.confirm(item.archived?"¿Restaurar esta canción?":"¿Archivar esta canción? Las referencias se conservan."))immediate(db=>archiveCatalogVersion(db,item.id,!item.archived),"Estado de archivo actualizado.");},"",false,item.archived?"archive-restore":"archive"],["Eliminar",()=>requestCatalogDelete(item.id),"danger",false,"trash-2"]]));root.append(row);
+  row.append(libraryMenu("Opciones de "+item.label,[["Editar",()=>openMasterSong(item.id),"",false,"pencil"],["Guardar como…",()=>{const title=window.prompt("Título de la nueva canción:",working.songs.find(song=>song.id===item.id)?.title+" (copia)");if(title!==null)saveCatalogSongAs(item.id,title);},"",false,"copy"],["Historial",()=>{openMasterSong(item.id);showSongTools("history");},"",false,"history"],[item.archived?"Restaurar":"Archivar",()=>{if(window.confirm(item.archived?"¿Restaurar esta canción?":"¿Archivar esta canción? Las referencias se conservan."))immediate(db=>archiveCatalogVersion(db,item.id,!item.archived),"Estado de archivo actualizado.");},"",false,item.archived?"archive-restore":"archive"],["Eliminar",()=>requestCatalogDelete(item.id),"danger",false,"trash-2"]]));root.append(row);
  }
  const song=currentSong();$("sharedControls").hidden=!song;if(!song)return;
  const usage=versionUsage(working,song.id);
