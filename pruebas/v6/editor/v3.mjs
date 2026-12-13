@@ -1036,6 +1036,14 @@ function paintLead(){
  });
  gutter.style.transform="translateY(-"+textarea.scrollTop+"px)";
  const chart=$("leadPreview");chart.replaceChildren();
+ // La vista previa ocupa el ancho disponible y distribuye las secciones en tarjetas.
+ chart.style.setProperty("display","grid","important");
+ chart.style.setProperty("grid-template-columns","repeat(auto-fit,minmax(min(100%,360px),1fr))","important");
+ chart.style.setProperty("grid-auto-rows","max-content","important");
+ chart.style.setProperty("align-items","start","important");
+ chart.style.setProperty("align-content","start","important");
+ chart.style.setProperty("gap","12px","important");
+ chart.style.setProperty("overflow","visible","important");
  const errors=$("leadErrors");errors.replaceChildren();
  if(leadParse.errors.length){
   textarea.setAttribute("aria-invalid","true");
@@ -1056,6 +1064,10 @@ function paintLead(){
  }
  for(const section of leadParse.sections){
   const item=make("section",undefined,"sheet-preview-section");
+  item.style.setProperty("display","block","important");
+  item.style.setProperty("width","100%","important");
+  item.style.setProperty("min-width","0","important");
+  item.style.setProperty("box-sizing","border-box","important");
   const head=make("div",undefined,"sheet-preview-heading");
   head.append(make("span",section.letter,"sheet-preview-letter"),make("span",section.label));
   item.append(head);
