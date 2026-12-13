@@ -9,7 +9,7 @@ import {appStorage as localStorage,appSessionStorage as sessionStorage} from "..
 import {scanNotation} from "./chord-notation.mjs";
 import {prepareLeadSheetSave,convertLeadSheetDraft} from "./sheet-save.mjs?v=20261128-editor8e";
 import {LIBRARY_KEY,BACKUP_KEY,readLibrarySource,saveLibrary,replaceLibrary,stripLegacyMidiBindings} from "../core/library-storage.mjs?v=20261128-editor13g";
-import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-icons13d";
+import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261213-sections26";
 import {resolveLiveSelection} from "../core/live-selection-v34.mjs?v=20261128-library2";
 import {installCloudSync} from "../core/sync-ui.mjs?v=20261128-editor13g";
 import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual,paintModuleIcon} from "../core/module-visuals.mjs?v=20261128-icons13d";
