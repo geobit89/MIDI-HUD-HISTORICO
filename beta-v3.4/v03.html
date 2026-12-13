@@ -531,7 +531,7 @@ function sheet(source){
   root.append(msg);return;
  }
  root.replaceChildren();
- const sections=source.sections.slice(0,4);
+ const sections=source.sections;
  const columns=chooseSheetColumns(sections);
  root.style.setProperty("--sheet-cols",String(columns));
  root.style.gridTemplateRows=sheetRowCounts(sections,columns).map(n=>n+"fr").join(" ");
