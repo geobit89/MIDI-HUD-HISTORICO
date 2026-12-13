@@ -22,7 +22,7 @@ test("repertorio v2 valido; tono, BPM, estados y lead sheet corresponden a canci
 });
 
 test("lead sheets con siete secciones se parsean y validan para sincronización iOS",()=>{
- const source="A - INTRO\\n|C|\\nB - VERSO\\n|Am|\\nC - VERSO 2\\n|Dm|\\nD - PUENTE\\n|F|\\nE - PRE-CORO\\n|G|\\nF - CORO\\n|C|\\nG - FINAL\\n|Am|";
+ const source="A - INTRO\n|C|\nB - VERSO\n|Am|\nC - VERSO 2\n|Dm|\nD - PUENTE\n|F|\nE - PRE-CORO\n|G|\nF - CORO\n|C|\nG - FINAL\n|Am|";
  const parsed=parseLeadSheetText(source);
  assert.deepEqual(parsed.errors,[]);
  assert.equal(parsed.sections.length,7);
@@ -31,14 +31,14 @@ test("lead sheets con siete secciones se parsean y validan para sincronización 
  assert.equal(validateLibrary(db),true);
 });
 test("el parser elimina caracteres invisibles y conserva espacios normales",()=>{
- const normalized=normalizeLeadSheetInput("\\uFEFFA - INTRO\\u200B\\r\\n|C\\u00A0G|");
- assert.equal(normalized,"A - INTRO\\n|C G|");
+ const normalized=normalizeLeadSheetInput("\uFEFFA - INTRO\u200B\r\n|C\u00A0G|");
+ assert.equal(normalized,"A - INTRO\n|C G|");
  assert.deepEqual(parseLeadSheetText(normalized).errors,[]);
 });
 test("LIVE no limita la presentación a cuatro secciones",()=>{
  const html=readFileSync(new URL("../v03.html",import.meta.url),"utf8");
- assert.match(html,/const sections=source\\.sections;/);
- assert.doesNotMatch(html,/source\\.sections\\.slice\\(0,4\\)/);
+ assert.match(html,/const sections=source\.sections;/);
+ assert.doesNotMatch(html,/source\.sections\.slice\\(0,4\\)/);
 });
 
 test("mensaje CC + valor activa su estado sin emitir MIDI de vuelta",()=>{
