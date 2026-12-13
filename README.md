@@ -6,7 +6,7 @@ Rama vigente: `integration/consolidacion-181126-v8`. Aplicación completa: Inici
 
 Pruebas web: https://geobit1989-crypto.github.io/MIDI-HUD/pruebas/v6/ . Se mantiene la ruta histórica autorizada de OAuth. Las claves `midiHudTest:` y el historial Drive de pruebas separan esta entrega de los datos de producción. Importar una copia JSON para probar repertorios existentes. `release.json` identifica el commit de fuente.
 
-Editor: un Guardar global, borradores protegidos, cuatro secciones y catálogo compartido. LIVE conserva su sesión ante cambios de repertorios y solo actualiza por acción explícita. MIDI recibe de una sola entrada seleccionada, recuerda el dispositivo y reconecta sin cambiar el estado musical. No transmite MIDI.
+Editor: un Guardar global, borradores protegidos, hasta 26 secciones (A–Z), normalización de caracteres invisibles y catálogo compartido. LIVE conserva su sesión ante cambios de repertorios y solo actualiza por acción explícita. MIDI recibe de una sola entrada seleccionada, recuerda el dispositivo y reconecta sin cambiar el estado musical. No transmite MIDI.
 
 Verificación: `node --test tests/*.test.mjs`, `node --test worker/tests/*.test.mjs`, `node scripts/check-site.mjs`, `python3 scripts/sync-web-resources.py --check`. CI añade `tests/browser-integration.mjs` y `tests/release-browser.mjs`, además de compilación iOS. Hardware y Google real siguen pendientes.
 
