@@ -29,7 +29,12 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Test Cloudflare Worker bootstrap
+      - name: Check published browser OAuth module syntax
+        run: |
+          node --check pruebas/v6/core/persistent-drive-auth.mjs
+          node --check pruebas/v6/core/sync-ui.mjs
+
+      - name: Test Cloudflare Worker and published OAuth contract
         run: node --test worker/tests/*.test.mjs
 
       - name: Verify Cloudflare deployment configuration

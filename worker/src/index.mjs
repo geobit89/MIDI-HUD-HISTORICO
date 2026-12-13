@@ -26,7 +26,13 @@ const SERVICE_URL="https://midihudaut.midihudapp.workers.dev";
 const GOOGLE_AUTH="https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN="https://oauth2.googleapis.com/token";
 const SCOPE="openid email https://www.googleapis.com/auth/drive.appdata";
-const ALLOWED_RETURN=new Set(["/MIDI-HUD/editor/v3.html","/MIDI-HUD/v03.html","/MIDI-HUD/pruebas/v6/editor/v3.html","/MIDI-HUD/pruebas/v6/v03.html"]);
+const ALLOWED_RETURN=new Set([
+ "/MIDI-HUD/editor/v3.html","/MIDI-HUD/v03.html","/MIDI-HUD/pruebas/v6/editor/v3.html","/MIDI-HUD/pruebas/v6/v03.html",
+ // Published historical repository: exact same-origin OAuth return paths used by pruebas/v6.
+ "/MIDI-HUD-HISTORICO/pruebas/v6/editor/v3.html",
+ "/MIDI-HUD-HISTORICO/pruebas/v6/v03.html",
+ "/MIDI-HUD-HISTORICO/pruebas/v6/v03-ble-test.html"
+]);
 const ALLOWED_DRIVE=/^\/drive\/v3\/files(?:\/[a-zA-Z0-9_-]+)?$/;
 const JSON_HEADERS={
  "Content-Type":"application/json; charset=utf-8",

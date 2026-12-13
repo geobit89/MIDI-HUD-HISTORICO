@@ -197,17 +197,38 @@ test("native pairing uses the same account and Drive proxy; proof is single use"
  }finally{globalThis.fetch=oldFetch;}
 });
 
-test("published QA web can start OAuth and all three native origins reach pairing",async()=>{
- const env=testEnv(fakeDB().DB);
- for(const origin of ["https://midihud.local","hud://ios-test.localhost","https://appassets.androidplatform.net"]){
-  const result=await worker.fetch(api("/auth/native/poll","POST",{},{"Origin":origin}),env);
-  assert.equal(result.status,400);
-  assert.equal((await result.json()).error,"invalid_proof");
- }
- for(const returnPath of ["/MIDI-HUD/pruebas/v6/editor/v3.html","/MIDI-HUD/pruebas/v6/v03.html"]){
-  const result=await worker.fetch(api("/auth/start","POST",{returnPath,proofHash:"A".repeat(43)}),env);
-  assert.equal(result.status,200);
- }
+test("published historical web OAuth routes are allowlisted and preserved through Google callback",async()=>{
+ const store=fakeDB(),env=testEnv(store.DB),oldFetch=globalThis.fetch;
+ globalThis.fetch=async(url)=>new Response(JSON.stringify(String(url).includes("userinfo")?
+  {sub:"12345678901234567890",email:"historical@example.com"}:
+  {access_token:"access",refresh_token:"refresh",expires_in:3600}));
+ try{
+  for(const origin of ["https://midihud.local","hud://ios-test.localhost","https://appassets.androidplatform.net"]){
+   const result=await worker.fetch(api("/auth/native/poll","POST",{},{"Origin":origin}),env);
+   assert.equal(result.status,400);
+   assert.equal((await result.json()).error,"invalid_proof");
+  }
+  const returnPaths=[
+   "/MIDI-HUD-HISTORICO/pruebas/v6/editor/v3.html",
+   "/MIDI-HUD-HISTORICO/pruebas/v6/v03.html",
+   "/MIDI-HUD-HISTORICO/pruebas/v6/v03-ble-test.html"
+  ];
+  for(const returnPath of returnPaths){
+   const started=await worker.fetch(api("/auth/start","POST",{returnPath,proofHash:"A".repeat(43)}),env);
+   assert.equal(started.status,200,returnPath);
+   const {authorizeUrl}=await started.json();
+   const state=new URL(authorizeUrl).searchParams.get("state");
+   const callback=await worker.fetch(new Request(SERVER+"/auth/callback?code=google-code&state="+encodeURIComponent(state)),env);
+   assert.equal(callback.status,303,returnPath);
+   const destination=new URL(callback.headers.get("Location"));
+   assert.equal(destination.origin,ORIGIN);
+   assert.equal(destination.pathname,returnPath);
+   assert.match(destination.searchParams.get("hud_auth_ticket")||"",/^[A-Za-z0-9_-]{43}$/);
+  }
+  const rejected=await worker.fetch(api("/auth/start","POST",{returnPath:"/MIDI-HUD-HISTORICO/other.html",proofHash:"A".repeat(43)}),env);
+  assert.equal(rejected.status,400);
+  assert.equal((await rejected.json()).error,"invalid_return_path");
+ }finally{globalThis.fetch=oldFetch;}
 });
 
 test("native automatic return only permits platform-specific callback destinations",async()=>{
