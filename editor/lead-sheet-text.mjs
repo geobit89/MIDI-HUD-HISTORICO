@@ -7,12 +7,19 @@ import {chordParts} from "./chord-notation.mjs";
  */
 const chordPattern = /^(?:[A-G](?:#|b|♯|♭)?m?|[b#♭♯]?(?:VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i|[1-7])(?:[°ø+]|(?:m|maj|sus|add|dim|aug)?\d*)?)$/;
 const uniqueInts = value => [...new Set(value || [])].filter(Number.isInteger);
+/** Normaliza texto pegado sin alterar espacios normales de la notación. */
+export function normalizeLeadSheetInput(value){
+ return String(value??"")
+  .replace(/\r\n?/g,"\n")
+  .replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g," ")
+  .replace(/[\u00AD\u034F\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/gu,"");
+}
 
 function problem(errors,line,message,section=null,bar=null){
   errors.push({line,message,section,bar});
 }
 export function parseLeadSheetText(input){
-  const sourceText=String(input ?? "").replace(/\r\n?/g,"\n");
+  const sourceText=normalizeLeadSheetInput(input);
   const sections=[],errors=[];
   let current=null;
   sourceText.split("\n").forEach((raw,index)=>{
@@ -25,7 +32,7 @@ export function parseLeadSheetText(input){
         problem(errors,lineNo,"La sección "+letter+" ya existe.",letter);
       current={letter,label,bars:[],repeatStartBars:[],repeatEndBars:[]};
       sections.push(current);
-      if(sections.length>4)problem(errors,lineNo,"LIVE admite un máximo de cuatro secciones.",letter);
+      if(sections.length>26)problem(errors,lineNo,"Se admiten hasta 26 secciones (A–Z).",letter);
       return;
     }
     if(!current){problem(errors,lineNo,"Escribe primero una sección, por ejemplo «A - Intro».");return;}
