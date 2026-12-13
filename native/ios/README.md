@@ -37,6 +37,10 @@ Una compilación local sin estos identificadores funciona en modo local y con MI
 
 Documentación oficial: [Google Sign-In iOS](https://developers.google.com/identity/sign-in/ios/start-integrating), [datos privados de Drive](https://developers.google.com/workspace/drive/api/guides/appdata), [Google Identity Services web](https://developers.google.com/identity/oauth2/web/guides/use-token-model).
 
+## Compatibilidad de lead sheets
+
+La versión iOS admite hasta 26 secciones (A–Z), normaliza caracteres Unicode invisibles al analizar el texto y LIVE representa todas las secciones guardadas. Se conserva el formato de cuatro posiciones MIDI por compás y la interfaz existente.
+
 ## Uso
 
 - Al abrir la app aparece el Editor. Guardar una sección conserva la biblioteca local y programa la sincronización cuando la cuenta está conectada. Abrir LIVE utiliza la misma biblioteca y los mismos recursos, sin exportar archivos.
