@@ -35,7 +35,7 @@ export function parseLeadSheetText(input,meter){
         problem(errors,lineNo,"La sección "+letter+" ya existe.",letter);
       current={letter,label,bars:[],repeatStartBars:[],repeatEndBars:[]};
       sections.push(current);
-      if(sections.length>4)problem(errors,lineNo,"LIVE admite un máximo de cuatro secciones.",letter);
+      if(sections.length>26)problem(errors,lineNo,"Se admiten hasta 26 secciones (A–Z).",letter);
       return;
     }
     if(!current){problem(errors,lineNo,"Escribe primero una sección, por ejemplo «A - Intro».");return;}
