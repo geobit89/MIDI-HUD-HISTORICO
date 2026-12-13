@@ -147,9 +147,13 @@ export class PersistentDriveAuth {
  async connect(){
   if(this.native)return this.connectNative();
   const proof=random(),proofHash=await digest(proof);
-  let returnPath="/MIDI-HUD/editor/v3.html";
-  if(this.location().pathname==="/MIDI-HUD/v03.html")returnPath="/MIDI-HUD/v03.html";
-  if(this.location().pathname.startsWith('/MIDI-HUD/pruebas/v6/'))returnPath=/\/v03(?:-ble-test)?\.html$/.test(this.location().pathname)?'/MIDI-HUD/pruebas/v6/v03.html':'/MIDI-HUD/pruebas/v6/editor/v3.html';
+  // Preserve the actual page path, including this repository's GitHub Pages base.
+  // Never send OAuth back to the former /MIDI-HUD repository.
+  const currentPath=this.location()?.pathname||"";
+  const basePath="/MIDI-HUD-HISTORICO/pruebas/v6/";
+  const relativePath=currentPath.startsWith(basePath)?currentPath.slice(basePath.length):"";
+  let returnPath=/^(?:v03(?:-ble-test)?\.html|editor\/v3\.html)$/.test(relativePath)
+   ?currentPath:basePath+"v03.html";
   const returnView=this.getReturnView();
    const pending=JSON.stringify({value:proof,created:now(),returnPath,...(["home","live"].includes(returnView)?{returnView}:{})});
   try{this.transient()?.setItem(PROOF_KEY,pending);}catch{}
