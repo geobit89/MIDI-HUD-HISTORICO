@@ -530,6 +530,31 @@ body.state-edit-mode{height:100dvh;min-height:0;max-height:100dvh;overflow:hidde
  .sheet-errors:empty{display:none}
 }
 
+
+/* Lead Sheet preview: arrange every section in responsive columns. */
+.sheet-preview{
+ display:grid!important;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));
+ align-content:start;
+ align-items:start;
+ gap:10px;
+ overflow:auto;
+}
+.sheet-preview-section{
+ min-width:0;
+ margin:0;
+ padding:8px;
+ border:1px solid #3c4853;
+ border-radius:7px;
+}
+.sheet-preview-heading{margin:0 0 7px}
+.sheet-preview-bars{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sheet-preview-measure{min-height:clamp(54px,8vh,92px);font-size:clamp(15px,1.35vw,23px)}
+@media(max-width:700px){
+ .sheet-preview{grid-template-columns:minmax(0,1fr)}
+ .sheet-preview-measure{min-height:48px}
+}
+
 </style>
 </head>
 <body>
