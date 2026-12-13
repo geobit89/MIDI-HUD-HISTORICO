@@ -443,7 +443,7 @@ import {readLibrarySource,stripLegacyMidiBindings} from "./core/library-storage.
 import {installHome} from "./live/home-qa.mjs?v=20261128-ble10";
 import {readSettings,saveSettings} from "./core/settings-v1.mjs";
 import {installMidiDevices} from "./live/midi-devices.mjs?v=20261128-ble10";
-import {chooseSheetColumns,sheetRowCounts,occupiedBeatSpans,installAdaptiveLeadSheet} from "./live/sheet-fit-v1.mjs?v=20261128-editor8f";
+import {chooseSheetColumns,sheetRowCounts,occupiedBeatSpans,installAdaptiveLeadSheet} from "./live/sheet-fit-v1.mjs?v=20261213-all-sections";
 import {installLiveViewMode} from "./live/view-mode.mjs?v=20261128-gestures12a";
 import {createSettings,installChannelPicker} from "./live/settings-qa.mjs?v=20261128-ble10";
 const SETTINGS=readSettings(localStorage);
@@ -557,7 +557,7 @@ function sheet(source){
   root.append(msg);return;
  }
  root.replaceChildren();
- const sections=source.sections.slice(0,4);
+ const sections=source.sections;
  const columns=chooseSheetColumns(sections);
  root.style.setProperty("--sheet-cols",String(columns));
  root.style.gridTemplateRows=sheetRowCounts(sections,columns).map(n=>n+"fr").join(" ");
