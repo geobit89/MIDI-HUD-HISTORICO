@@ -65,9 +65,34 @@ export async function connectBleMidi(onMessage, options = {}) {
     filters: [{namePrefix: 'FootCtrl'}, {namePrefix: 'GAM-10'}, {services: ['0000ae40-0000-1000-8000-00805f9b34fb']}],
     optionalServices: [BLE_MIDI_SERVICE, '0000ae40-0000-1000-8000-00805f9b34fb']
   });
-  const server = await device.gatt.connect();
-  const service = await server.getPrimaryService(BLE_MIDI_SERVICE);
-  const characteristic = await service.getCharacteristic(BLE_MIDI_CHARACTERISTIC);
+  let characteristic;
+  try {
+    let server;
+    try {
+      server = await device.gatt.connect();
+    } catch (error) {
+      if (["NetworkError", "InvalidStateError"].includes(error?.name)) {
+        const guidance = new Error("No se pudo abrir el enlace BLE. Si Chocolate Plus aparece conectado en Ajustes Bluetooth de Android, desconéctalo allí y vuelve a conectar desde MIDI HUD. Android y el navegador no deben mantener conexiones BLE simultáneas al mismo controlador. Si no figura conectado, acerca el Chocolate y vuelve a intentarlo.");
+        guidance.name = error.name; guidance.bleStage = "gatt-connect"; guidance.cause = error;
+        throw guidance;
+      }
+      throw error;
+    }
+    try {
+      const service = await server.getPrimaryService(BLE_MIDI_SERVICE);
+      characteristic = await service.getCharacteristic(BLE_MIDI_CHARACTERISTIC);
+    } catch (error) {
+      if (error?.name === "NotFoundError") {
+        const missing = new Error("El dispositivo no expone el servicio BLE MIDI estándar requerido por MIDI HUD.");
+        missing.name = error.name; missing.bleStage = "service-missing"; missing.cause = error;
+        throw missing;
+      }
+      throw error;
+    }
+  } catch (error) {
+    if (device.gatt?.connected) device.gatt.disconnect();
+    throw error;
+  }
   const decode = createBleMidiDecoder();
   let closed = false;
   const onValue = event => {

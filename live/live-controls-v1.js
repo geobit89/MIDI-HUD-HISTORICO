@@ -1,5 +1,5 @@
-/* LIVE controls v0.3.1 — visual rehearsal only, no MIDI output.
-   Plain browser script: makes clicks visibly respond even when the motor is unavailable. */
+/* LIVE controls v0.3.1 — visual rehearsal only, no MIDI output. */
+import {installHorizontalSongSwipe} from "./touch-navigation-v1.mjs";
 (()=>{
   "use strict";
   const get=id=>document.getElementById(id);
@@ -33,6 +33,12 @@
     const title=library.songs.find(s=>s.id===next)?.title||"Canción";
     feedback("Consulta: "+title+" · estado operativo sin cambios");
   }
+  installHorizontalSongSwipe({
+    root:document.querySelector(".screen"),
+    onNavigate:previewSong,
+    isBlocked:target=>!!target?.closest?.(".settings,button,input,textarea,select,a,[role=dialog],[contenteditable=true]")||
+      !!document.querySelector("#hud-settings-overlay:not([hidden])")
+  });
   get("hud-prev")?.addEventListener("click",()=>previewSong(-1));
   get("hud-next")?.addEventListener("click",()=>previewSong(1));
   get("hud-return")?.addEventListener("click",()=>{

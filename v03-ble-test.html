@@ -8,7 +8,7 @@
   <style>
     :root{color-scheme:dark;--ui-font:'Roboto Condensed','Arial Narrow','Liberation Sans Narrow',system-ui,sans-serif;--white:#fff;--cyan:#00d6f4}
     *{box-sizing:border-box}html{background:#03070b}body{margin:0;background:#03070b;color:#fff;font-family:var(--ui-font)}
-    .screen{container-type:inline-size;width:100%;max-width:1600px;min-height:620px;height:100dvh;max-height:1060px;margin:auto;display:flex;flex-direction:column;padding:clamp(8px,1.35cqw,21px);gap:clamp(5px,.65cqw,10px);overflow:hidden;background:linear-gradient(135deg,#0c1217,#020609 38%,#000);border:5px solid #1a2428;border-radius:clamp(12px,2.1cqw,33px);box-shadow:inset 0 0 0 3px #020508,0 0 0 1px #5b6468}
+    .screen{touch-action:pan-y;container-type:inline-size;width:100%;max-width:1600px;min-height:620px;height:100dvh;max-height:1060px;margin:auto;display:flex;flex-direction:column;padding:clamp(8px,1.35cqw,21px);gap:clamp(5px,.65cqw,10px);overflow:hidden;background:linear-gradient(135deg,#0c1217,#020609 38%,#000);border:5px solid #1a2428;border-radius:clamp(12px,2.1cqw,33px);box-shadow:inset 0 0 0 3px #020508,0 0 0 1px #5b6468}
     .lead-sheet{background:#fff;color:#000;border-radius:8px;padding:clamp(9px,1.65cqw,25px) clamp(11px,1.65cqw,26px);height:49.1%;min-height:0;display:grid;grid-template-rows:1fr 3fr 1fr 1fr;gap:0;overflow:hidden;font-family:var(--ui-font);font-weight:900}
     .sheet-section{display:grid;grid-template-columns:17.6% 82.4%;min-height:0;border-bottom:1px solid #c9c9c9;align-content:stretch}.sheet-section:last-child{border-bottom:none}
     .section-label{display:flex;align-items:start;gap:clamp(6px,1.4cqw,21px);padding-top:clamp(1px,.4cqw,6px);white-space:nowrap;font-size:clamp(13px,2.18cqw,34px);line-height:1.25}
@@ -416,7 +416,7 @@ import {connectBleMidi} from "./core/midi-ble-android.mjs";
 import {chooseSheetColumns,sheetRowCounts,occupiedBeatSpans,installAdaptiveLeadSheet} from "./live/sheet-fit-v1.mjs?v=20261015-fit3";
 const SETTINGS=readSettings(localStorage);
 const $=s=>document.querySelector(s);
-let engine,library,midiPort,libraryPicker,initialSelection,usingSavedLibrary=false;
+let engine,library,midiPort,libraryPicker,initialSelection,usingSavedLibrary=false,bleConnection=null,bleConnecting=false;
 const adaptiveSheet=installAdaptiveLeadSheet(document.querySelector(".lead-sheet"));
 const gear=$(".topbar .settings");
 gear.tabIndex=0;gear.setAttribute("role","button");
@@ -519,32 +519,51 @@ function prepare(){
  const inputSelect=dialog.querySelector('#hud-midi-input'),status=dialog.querySelector('#hud-midi-status');
  const bleControls=document.createElement('div');
  bleControls.style.cssText='margin-top:14px;padding:12px;border:1px solid #537489;border-radius:10px';
- bleControls.innerHTML='<strong>Android · BLE MIDI experimental</strong><p>Conexión directa con Chocolate Plus. No envía comandos al pedal.</p><button type="button" id="hud-ble-connect">Conectar Chocolate BLE</button> <button type="button" id="hud-ble-disconnect" disabled>Desconectar BLE</button><p id="hud-ble-status" role="status">Sin conexión BLE</p>';
+ bleControls.innerHTML='<strong>Android · BLE MIDI experimental</strong><p>Conexión directa con Chocolate Plus. No envía comandos al pedal.</p><p><strong>Importante:</strong> no mantengas el Chocolate conectado en Ajustes Bluetooth de Android mientras MIDI HUD usa BLE. Desconéctalo allí y realiza la conexión desde este botón.</p><button type="button" id="hud-ble-connect">Conectar Chocolate BLE</button> <button type="button" id="hud-ble-disconnect" disabled>Desconectar BLE</button><p id="hud-ble-status" role="status">Sin conexión BLE</p>';
  status.parentElement.append(bleControls);
  const bleConnect=bleControls.querySelector('#hud-ble-connect'),bleDisconnect=bleControls.querySelector('#hud-ble-disconnect'),bleStatus=bleControls.querySelector('#hud-ble-status');
- bleConnect.onclick=async()=>{
-   bleConnect.disabled=true;bleStatus.textContent='Buscando Chocolate Plus…';
-   try{
-     if(window.__sigBleConnection)window.__sigBleConnection.disconnect();
-     window.__sigBleConnection=await connectBleMidi(event=>{
-       const result=engine.dispatch(event);
-       bleStatus.textContent=event.type==='MIDI_CC'?'BLE RX canal '+event.channel+' · CC '+event.cc+' = '+event.value+' · '+(result.matched?'reconocido':'sin asignación'):'BLE RX '+event.type;
-     },{onDisconnected:()=>{bleStatus.textContent='BLE desconectado';bleConnect.disabled=false;bleDisconnect.disabled=true;}});
-     bleStatus.textContent='BLE conectado: '+window.__sigBleConnection.name;
-     bleDisconnect.disabled=false;
-   }catch(error){bleStatus.textContent='BLE: '+error.name+' · '+error.message;bleConnect.disabled=false;}
- };
- bleDisconnect.onclick=()=>{window.__sigBleConnection?.disconnect();window.__sigBleConnection=null;bleConnect.disabled=false;bleDisconnect.disabled=true;bleStatus.textContent='BLE desconectado';};
+  const midiButton=dialog.querySelector('#hud-midi-btn');
+  const setTransportControls=()=>{const active=!!bleConnection;bleConnect.disabled=active||bleConnecting;bleDisconnect.disabled=!active;midiButton.disabled=active||bleConnecting;inputSelect.disabled=active||bleConnecting;};
+  setTransportControls();
+  const stopBle=()=>{if(bleConnection){bleConnection.disconnect();bleConnection=null;}window.__sigBleConnection=null;setTransportControls();};
+  bleConnect.onclick=async()=>{
+    if(bleConnecting||bleConnection)return;
+    bleConnecting=true;setTransportControls();bleStatus.textContent='Buscando Chocolate Plus…';
+    try{
+      // Web MIDI and Web Bluetooth must never own the same controller at once.
+      await midiPort?.disconnect({manual:false});
+      const connection=await connectBleMidi(event=>{
+        const result=engine.dispatch(event);
+        bleStatus.textContent=event.type==='MIDI_CC'?'BLE RX canal '+event.channel+' · CC '+event.cc+' = '+event.value+' · '+(result.matched?'reconocido':'sin asignación'):'BLE RX '+event.type;
+      },{onDisconnected:()=>{
+        bleConnection=null;window.__sigBleConnection=null;
+        bleStatus.textContent='BLE desconectado. Comprueba que Android no mantenga otra conexión al Chocolate.';
+        bleConnecting=false;setTransportControls();
+      }});
+      bleConnection=connection;window.__sigBleConnection=connection;bleStatus.textContent='BLE conectado: '+connection.name;
+    }catch(error){bleConnection=null;window.__sigBleConnection=null;bleStatus.textContent='BLE: '+error.name+' · '+error.message;}
+    finally{bleConnecting=false;setTransportControls();}
+  };
+  bleDisconnect.onclick=()=>{stopBle();bleStatus.textContent='BLE desconectado';};
 
- if(!midiPort)midiPort=createBrowserMidiSession({storage:localStorage,
+  if(!midiPort)midiPort=createBrowserMidiSession({storage:localStorage,
    onMessage:event=>{const result=engine.dispatch(event);status.textContent=event.type==='MIDI_CLOCK'?'RX MIDI Clock':`RX canal ${event.channel} · ${event.type} · ${result.matched?'reconocido':'sin asignación'}`;},
-   onStatus:({status:connection})=>{status.dataset.connection=connection;status.textContent={connected:'Entrada MIDI conectada.',connecting:'Conectando entrada MIDI.',disconnected:'Entrada MIDI desconectada. El estado musical se conserva.'}[connection];},
+   onStatus:({status:connection})=>{status.dataset.connection=connection;if(bleConnection||bleConnecting)return;status.textContent={connected:'Entrada MIDI conectada.',connecting:'Conectando entrada MIDI.',disconnected:'Entrada MIDI desconectada. El estado musical se conserva.'}[connection];},
    onDevices:devices=>{inputSelect.replaceChildren(...devices.map(d=>new Option(d.name,d.id)));if(!devices.length)inputSelect.add(new Option('No hay entradas MIDI',''));inputSelect.value=devices.some(d=>d.id===midiPort?.preferredId)?midiPort.preferredId:devices[0]?.id||'';}});
- inputSelect.onchange=async()=>{if(inputSelect.value)await midiPort.select(inputSelect.value);};
- dialog.querySelector('#hud-midi-btn').onclick=async()=>{
-  try{const devices=await midiPort.discover();const id=inputSelect.value||midiPort.preferredId||devices[0]?.id;if(id)await midiPort.select(id);else status.textContent='No hay entradas MIDI disponibles.';}
-  catch(error){status.textContent='No se pudo abrir MIDI: '+error.message;}
- };
+ inputSelect.onchange=async()=>{
+   if(!inputSelect.value)return;
+   if(bleConnection)stopBle();
+   try{await midiPort.select(inputSelect.value);}
+   catch(error){status.textContent='No se pudo conectar MIDI: '+error.message;}
+  };
+  dialog.querySelector('#hud-midi-btn').onclick=async()=>{
+   try{
+    if(bleConnection)stopBle();
+    const devices=await midiPort.discover();
+    const id=inputSelect.value||midiPort.preferredId||devices[0]?.id;
+    if(id)await midiPort.select(id);else status.textContent='No hay entradas MIDI disponibles.';
+   }catch(error){status.textContent='No se pudo abrir MIDI: '+error.message;}
+  };
 
 }
 // Toque corto: Configuración. Pulsación sostenida de dos segundos: Editor.
@@ -712,6 +731,6 @@ function render(){
  }
 })();
 </script>
-<script src="./live/live-controls-v1.js" defer></script>
+<script type="module" src="./live/live-controls-v1.js"></script>
 <nav aria-label="Legal" style="font-size:12px"><a href="./privacy.html">Privacidad</a> · <a href="./terms.html">Condiciones</a> · <a href="./privacy-en.html">Privacy</a> · <a href="./terms-en.html">Terms</a></nav></body>
 </html>
