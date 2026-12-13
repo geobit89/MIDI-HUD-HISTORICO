@@ -120,7 +120,7 @@ export function validateLibrary(raw) {
     insist(s.leadSheet == null || isObject(s.leadSheet), "lead sheet invalido");
     if(s.leadSheet != null) {
       insist(Array.isArray(s.leadSheet.sections) && s.leadSheet.sections.length>0
-        && s.leadSheet.sections.length<=4, "lead sheet: secciones invalidas");
+        && s.leadSheet.sections.length<=26, "lead sheet: secciones invalidas");
       for(const section of s.leadSheet.sections) {
         insist(isObject(section) && typeof section.label==="string"
           && typeof section.letter==="string" && Array.isArray(section.bars)
@@ -169,7 +169,7 @@ export function validateLibrary(raw) {
         insist(sheet.leadSheet===null||isObject(sheet.leadSheet),'lead sheet inválido');
         if(sheet.leadSheet!==null){
           const sections=sheet.leadSheet.sections;
-          insist(Array.isArray(sections)&&sections.length>0&&sections.length<=4,'secciones de lead sheet inválidas');
+          insist(Array.isArray(sections)&&sections.length>0&&sections.length<=26,'secciones de lead sheet inválidas');
           for(const section of sections)insist(isObject(section)&&typeof section.label==='string'&&typeof section.letter==='string'&&Array.isArray(section.bars)&&section.bars.length<=32&&section.bars.every(bar=>Array.isArray(bar)&&bar.length===beatCount(song.meter)&&bar.every(v=>typeof v==='string'&&v.length<=30)),'compases de lead sheet inválidos');
         }
       }
