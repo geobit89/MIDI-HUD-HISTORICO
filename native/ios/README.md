@@ -37,7 +37,7 @@ Una compilación local sin estos identificadores funciona en modo local y con MI
 
 Documentación oficial: [Google Sign-In iOS](https://developers.google.com/identity/sign-in/ios/start-integrating), [datos privados de Drive](https://developers.google.com/workspace/drive/api/guides/appdata), [Google Identity Services web](https://developers.google.com/identity/oauth2/web/guides/use-token-model).
 
-## Uso
+## Compatibilidad de Lead Sheets (13/12/2026)\n\nLa app iOS admite Lead Sheets de hasta 26 secciones (A–Z), con un máximo de 32 compases por sección. El motor de validación, el parser del Editor y LIVE comparten el mismo límite; LIVE representa todas las secciones y ajusta la distribución al espacio disponible. El parser elimina marcas Unicode invisibles y normaliza espacios Unicode no separables sin modificar los espacios normales de la notación. La fase `prepare_web.py` empaqueta automáticamente estos recursos desde la raíz del repositorio. La sincronización entre web e iOS conserva así bibliotecas que contengan más de cuatro secciones.\n\n## Uso
 
 - Al abrir la app aparece el Editor. Guardar una sección conserva la biblioteca local y programa la sincronización cuando la cuenta está conectada. Abrir LIVE utiliza la misma biblioteca y los mismos recursos, sin exportar archivos.
 - En LIVE, Configuración contiene **Sincronización**, el canal MIDI, la selección de entrada y **Conectar Bluetooth MIDI**. Autorizar entrada MIDI abre Core MIDI y enumera las fuentes conectadas. USB depende de que iOS reconozca el dispositivo y la conexión; el selector Bluetooth es el de Apple.
