@@ -2,7 +2,7 @@ import {appStorage as localStorage,appSessionStorage as sessionStorage,IS_TEST_E
 import {DriveHistory,createSyncController,lastSuccessfulSync} from './drive-sync.mjs?v=20261128-editor13g';
 import {GoogleDriveAuth,loadGoogleIdentity} from './google-drive-auth.mjs?v=20261018-autosync1';
 import {readLibrarySource} from './library-storage.mjs';
-import {PersistentDriveAuth} from './persistent-drive-auth.mjs?v=20261127-return8';
+import {PersistentDriveAuth} from './persistent-drive-auth.mjs?v=20261213-historic-return1';
 
 const make=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const button=(text,callback)=>{const node=make('button',text);node.type='button';node.onclick=callback;return node;};
