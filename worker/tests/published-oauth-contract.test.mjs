@@ -14,7 +14,7 @@ test("published LIVE uses the historical OAuth modules and exact same-origin ret
  assert.match(page,/\.\/core\/sync-ui\.mjs\?v=20261213-historic-return1/);
  assert.match(page,/\.\/core\/persistent-drive-auth\.mjs\?v=20261213-historic-return1/);
  assert.match(sync,/\.\/persistent-drive-auth\.mjs\?v=20261213-historic-return1/);
- assert.match(auth,/const basePath="\/MIDI-HUD-HISTORICO\/pruebas\/v6\/" );
+ assert.ok(auth.includes('const basePath="/MIDI-HUD-HISTORICO/pruebas/v6/"'));
  assert.ok(auth.includes("v03(?:-ble-test)?\\.html"));
  assert.ok(auth.includes("editor\\/v3\\.html"));
  for(const path of [
